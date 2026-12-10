@@ -1,12 +1,18 @@
-import { IProducts } from "../types/products";
+import Link from "next/link";
+import { IProducts } from "../../types/products";
+import { Button } from "../ui/baseButton";
 
 const formatPrice = (value: number) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
     value,
   );
 
+const endpoint = "http://localhost:5050";
+
 export default function ProductCard({ product }: { product: IProducts }) {
   const {
+    _id,
+    slug,
     title,
     description,
     price,
@@ -36,10 +42,15 @@ export default function ProductCard({ product }: { product: IProducts }) {
       : "text-slate-500";
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900">
+    <Link
+      href={`/${slug}`}
+      className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900"
+    >
       <div className="relative aspect-[3/2] bg-slate-100">
         <img
-          src={images[0] || "https://placehold.co/600x400?text=No+image"}
+          src={
+            endpoint + images[0] || "https://placehold.co/600x400?text=No+image"
+          }
           alt={title}
           loading="lazy"
           className={`h-full w-full object-cover ${
@@ -72,14 +83,10 @@ export default function ProductCard({ product }: { product: IProducts }) {
           <span className={`text-sm ${stockColor}`}>{stockLabel}</span>
         </div>
 
-        <button
-          type="button"
-          disabled={!inStock}
-          className="mt-2.5 rounded-lg bg-slate-900 px-3.5 py-2.5 font-semibold text-white hover:bg-slate-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
-        >
+        <Button className="mt-2.5" disabled={!inStock}>
           {inStock ? "Add to cart" : "Unavailable"}
-        </button>
+        </Button>
       </div>
-    </article>
+    </Link>
   );
 }
