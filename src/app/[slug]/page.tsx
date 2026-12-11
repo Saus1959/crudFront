@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { IProducts } from "@/types/products";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
+import EditProductModal from "@/components/EditProductModal";
 
 const API_URL = "http://localhost:5050";
 
@@ -14,24 +15,28 @@ const formatDate = (date: string) =>
 const getImageUrl = (path: string) =>
   path.startsWith("http") ? path : `${API_URL}${path}`;
 
-const ProductDetails = (pro) => {
+const ProductDetails = () => {
   const router = useRouter();
   const { slug } = useParams<{ slug: string }>();
   const [product, setProduct] = useState<IProducts | null>(null);
   const [error, setError] = useState("");
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   useEffect(() => {
     axios
       .get(`${API_URL}/api/products/slug/${slug}`)
-      .then((res) => setProduct(res.data.product))
+      .then((res) => {
+        setProduct(res.data.product);
+        console.log(res);
+      })
       .catch((err) => setError(err.message));
   }, [slug]);
 
-  const handleDelete = (slug: string) => {
+  const handleDelete = (slugName: string) => {
     if (!window.confirm("Do you want to delete?")) return;
 
     axios
-      .delete(`${API_URL}/slug/${slug}`)
+      .delete(`${API_URL}/api/products/slug/${slugName}`)
       .then((res) => {
         router.replace("/");
       })
@@ -57,12 +62,14 @@ const ProductDetails = (pro) => {
 
         <div className="grid grid-cols-2 gap-3 sm:flex">
           <button
+            onClick={() => setIsEditOpen(true)}
             type="button"
             className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
           >
             Edit
           </button>
           <button
+            onClick={() => handleDelete(slug)}
             type="button"
             className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-700"
           >
@@ -167,6 +174,17 @@ const ProductDetails = (pro) => {
           </div>
         </div>
       </div>
+
+      {isEditOpen && (
+        <EditProductModal
+          product={product}
+          onClose={() => setIsEditOpen(false)}
+          onUpdated={(updated) => {
+            setProduct(updated);
+            setIsEditOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 };
