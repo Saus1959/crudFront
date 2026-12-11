@@ -14,13 +14,13 @@ const Field = ({
   children: React.ReactNode;
 }) => (
   <div>
-    <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium">
+    <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium text-slate-800 dark:text-slate-200">
       {label}
     </label>
     {children}
-    {hint && !error && <p className="mt-1 text-xs text-gray-500">{hint}</p>}
+    {hint && !error && <p className="mt-1 text-xs text-gray-500 dark:text-slate-400">{hint}</p>}
     {error && (
-      <p className="mt-1 text-xs text-red-600" role="alert">
+      <p className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">
         {error}
       </p>
     )}

@@ -1,201 +1,105 @@
 "use client";
-import React, { useState } from "react";
+import axios from "axios";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import Field from "../ui/Field";
 import { Button } from "../ui/baseButton";
 import { Input, Textarea, Select, FileInput, Checkbox } from "../ui/Controls";
-import { IProducts, ProductFormValues } from "@/types/products";
-import axios from "axios";
+import { API, CATEGORIES, errorText } from "@/lib/products";
+import { IProducts } from "@/types/products";
 
-const initialProduct: ProductFormValues = {
-  title: "",
-  slug: "",
-  description: "",
-  price: 0,
-  discountPrice: undefined, // необязательное поле
-  category: "",
-  stock: 0,
-  images: [],
-  isAvailable: true,
-};
+type Props = { product?: IProducts; onSaved: (p: IProducts) => void; onCancel: () => void };
 
-const endpoint = "http://localhost:5050";
+export default function ProductForm({ product, onSaved, onCancel }: Props) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [price, setPrice] = useState(String(product?.price ?? ""));
+  const [discount, setDiscount] = useState(String(product?.discountPrice ?? ""));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
-const ProductForm = ({ onCreated }: { onCreated: (p: IProducts) => void }) => {
-  const [productInput, setProductInput] =
-    useState<ProductFormValues>(initialProduct);
+  const discountError = discount && Number(discount) >= Number(price) ? "Must be lower than the price" : "";
+  const categories = [...new Set([...CATEGORIES, ...(product ? [product.category] : [])])];
 
-  const setInputVal = <K extends keyof ProductFormValues>(
-    key: K,
-    val: ProductFormValues[K],
-  ) => {
-    setProductInput({
-      ...productInput,
-      [key]: val,
-    });
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (discountError) return;
+    const data = new FormData(e.currentTarget);
+    data.set("isAvailable", String(data.has("isAvailable")));
+    data.delete("images");
+    files.forEach((f) => data.append("images", f));
+    if (!product && !discount) data.delete("discountPrice");
+    setSaving(true);
+    setError("");
+    try {
+      const res = product
+        ? await axios.patch(`${API}/api/products/slug/${product.slug}`, data)
+        : await axios.post(`${API}/api/products`, data);
+      onSaved(res.data.product);
+    } catch (err) {
+      setError(errorText(err));
+      setSaving(false);
+    }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-
-    const data = new FormData();
-
-    let key: keyof ProductFormValues; // обьявляем что кей это один из ключей данного интерфейса
-    for (key in productInput) {
-      const val = productInput[key];
-
-      if (val === undefined) continue;
-
-      if (Array.isArray(val)) {
-        // если массив файлов то делаем аппенд на элементы массива а не на целый массив так как аппенд сам по себе не может аппендить массив
-        val.forEach((file) => data.append(key, file));
-      } else {
-        data.append(key, String(val)); // была ошибка типов и надо было привести к стрингу так как аппенд принимает только стринг
-      }
-    }
-
-    axios
-      .post(endpoint + "/api/products", data)
-      .then((res) => {
-        console.log("Created: ", res.data.product);
-        onCreated(res.data.product);
-        form.reset();
-        setProductInput(initialProduct);
-      })
-      .catch((err) => {
-        console.log(err.message);
-      });
+  const pick = (list: File[]) => {
+    const ok = list.length <= 10 && list.every((f) => f.size <= 5 * 1024 * 1024 && /image\/(jpeg|png|webp)/.test(f.type));
+    setError(ok ? "" : "Choose up to 10 JPEG, PNG or WEBP images, 5 MB each.");
+    setFiles(ok ? list : []);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-xl space-y-5">
-      <Field label="Product Title" htmlFor="title">
-        <Input
-          id="title"
-          name="title"
-          type="text"
-          placeholder="Wireless Headphones"
-          onChange={(e) => setInputVal("title", e.target.value)}
-          required
-        />
+    <form onSubmit={submit} className="space-y-4">
+      <Field label="Name" htmlFor="title">
+        <Input id="title" name="title" required minLength={2} maxLength={120} defaultValue={product?.title}
+          pattern=".*[A-Za-z0-9].*" title="Include at least one Latin letter or number" />
       </Field>
-
-      {/*   <Field
-        label="Slug"
-        htmlFor="slug"
-        hint="Автоматически формируется из названия"
-      >
-        <Input
-          id="slug"
-          name="slug"
-          type="text"
-          placeholder="wireless-headphones"
-        />
-      </Field> */}
-
-      <Field label="Description" htmlFor="desc">
-        <Textarea
-          id="desc"
-          name="description"
-          rows={4}
-          placeholder="These headphones are from Thailand..."
-          onChange={(e) => setInputVal("description", e.target.value)}
-          required
-        />
+      <Field label="Description" htmlFor="description">
+        <Textarea id="description" name="description" rows={3} required maxLength={2000} defaultValue={product?.description} />
       </Field>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Price" htmlFor="price">
-          <Input
-            id="price"
-            name="price"
-            type="number"
-            min={0}
-            step="0.01"
-            placeholder="199.99"
-            onChange={(e) => setInputVal("price", +e.target.value)}
-            required
-          />
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Price (USD)" htmlFor="price">
+          <Input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} />
         </Field>
-
-        <Field
-          label="Discount Price"
-          htmlFor="discountPrice"
-          hint="Not must have"
-        >
-          <Input
-            id="discountPrice"
-            name="discountPrice"
-            type="number"
-            min={0}
-            step="0.01"
-            placeholder="149.99"
-            onChange={(e) => setInputVal("discountPrice", +e.target.value)}
-          />
+        <Field label="Sale price" htmlFor="discountPrice" hint="Optional" error={discountError}>
+          <Input id="discountPrice" name="discountPrice" type="number" inputMode="decimal" min={0} step="0.01" value={discount}
+            aria-invalid={!!discountError} onChange={(e) => setDiscount(e.target.value)} />
         </Field>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Category" htmlFor="category">
-          <Select
-            id="category"
-            name="category"
-            required
-            defaultValue=""
-            onChange={(e) => setInputVal("category", e.target.value)}
-          >
-            <option value="" disabled>
-              Select category
-            </option>
-            <option value="electronics">Electronics</option>
-            <option value="audio">Audio</option>
-            <option value="accessories">Accessories</option>
+          <Select id="category" name="category" required defaultValue={product?.category ?? ""}>
+            <option value="" disabled>Choose one</option>
+            {categories.map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}
           </Select>
         </Field>
-
         <Field label="Stock" htmlFor="stock">
-          <Input
-            id="stock"
-            name="stock"
-            type="number"
-            min={0}
-            step={1}
-            placeholder="50"
-            onChange={(e) => setInputVal("stock", +e.target.value)}
-            required
-          />
+          <Input id="stock" name="stock" type="number" inputMode="numeric" min={0} step={1} required defaultValue={product?.stock} />
         </Field>
       </div>
-
-      <Field
-        label="Images"
-        htmlFor="images"
-        hint="You can choose several files"
-      >
-        <FileInput
-          id="images"
-          name="images"
-          accept="image/*"
-          multiple
-          onChange={(e) =>
-            setInputVal("images", Array.from(e.target.files ?? []))
-          }
-        />
+      <Field label="Photos" htmlFor="images" hint={product ? "New photos replace all current ones" : "Up to 10, 5 MB each"}>
+        <FileInput id="images" name="images" multiple accept="image/jpeg,image/png,image/webp" onChange={(e) => pick(Array.from(e.target.files ?? []))} />
       </Field>
-
-      <Checkbox
-        id="isAvailable"
-        name="isAvailable"
-        label="Available for sale"
-        onChange={(e) => setInputVal("isAvailable", e.target.checked)}
-        defaultChecked
-      />
-
-      <Button type="submit" size="lg" fullWidth>
-        Create product
-      </Button>
+      {previews.length > 0 && (
+        <div className="animate-fade-in flex gap-2 overflow-x-auto py-0.5">
+          {previews.map((u, i) => (
+            <img
+              key={u}
+              src={u}
+              alt={files[i]?.name ?? ""}
+              className="size-16 rounded-lg object-cover ring-1 ring-slate-200 dark:ring-slate-700"
+            />
+          ))}
+        </div>
+      )}
+      <Checkbox id="isAvailable" name="isAvailable" label="Available for sale" defaultChecked={product?.isAvailable ?? true} />
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:border dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-300">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-3">
+        <Button variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" disabled={saving}>{saving ? "Saving…" : product ? "Save changes" : "Add product"}</Button>
+      </div>
     </form>
   );
-};
-
-export default ProductForm;
+}
