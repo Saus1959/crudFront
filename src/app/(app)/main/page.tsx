@@ -1,5 +1,6 @@
 "use client";
 import axios from "axios";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ProductCard from "@/components/ProductCard";
 import ProductForm from "@/components/productForm";
@@ -71,6 +72,12 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-3">
           <ThemeToggle />
+          <Link
+            href="/login"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-lg font-semibold text-slate-900 transition-all duration-200 hover:bg-slate-50 active:scale-[0.97] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus-visible:outline-blue-500"
+          >
+            Log in
+          </Link>
           <Button size="lg" onClick={() => setAdding(true)}>
             Add product
           </Button>
