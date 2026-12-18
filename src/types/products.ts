@@ -9,12 +9,13 @@ export interface IProducts {
   images: string[];
   stock: number;
   isAvailable: boolean;
+  createdBy?: string;
   createdAt: string;
   updatedAt: string;
 }
 
 // То, что отправляется при создании
-export type ProductInput = Omit<IProducts, "_id" | "createdAt" | "updatedAt">;
+export type ProductInput = Omit<IProducts, "_id" | "createdBy" | "createdAt" | "updatedAt">;
 
 export type ProductFormValues = Omit<ProductInput, "images"> & {
   images: File[];

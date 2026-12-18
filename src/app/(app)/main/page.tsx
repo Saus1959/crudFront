@@ -1,6 +1,5 @@
 "use client";
 import axios from "axios";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import ProductCard from "@/components/ProductCard";
 import ProductForm from "@/components/productForm";
@@ -8,6 +7,7 @@ import Modal from "@/components/ui/Modal";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { Button } from "@/components/ui/baseButton";
 import { Input, Select } from "@/components/ui/Controls";
+import { logout } from "@/lib/auth";
 import { API, errorText, finalPrice } from "@/lib/products";
 import { IProducts } from "@/types/products";
 
@@ -72,12 +72,9 @@ export default function Home() {
         </div>
         <div className="flex items-center gap-3">
           <ThemeToggle />
-          <Link
-            href="/login"
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-lg font-semibold text-slate-900 transition-all duration-200 hover:bg-slate-50 active:scale-[0.97] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-blue-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus-visible:outline-blue-500"
-          >
-            Log in
-          </Link>
+          <Button variant="secondary" size="lg" onClick={logout}>
+            Log out
+          </Button>
           <Button size="lg" onClick={() => setAdding(true)}>
             Add product
           </Button>

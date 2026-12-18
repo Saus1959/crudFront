@@ -1,11 +1,39 @@
 "use client";
 
+import axios from "axios";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
 import Field from "../ui/Field";
 import { Button } from "../ui/baseButton";
 import { Checkbox, Input } from "../ui/Controls";
+import { API, errorText } from "@/lib/products";
 
 export default function SignUpForm() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    if (data.get("password") !== data.get("confirmPassword")) {
+      return setError("Passwords don’t match");
+    }
+    setLoading(true);
+    setError("");
+    try {
+      await axios.post(`${API}/api/auth/register`, {
+        username: data.get("username"),
+        password: data.get("password"),
+      });
+      router.replace("/login");
+    } catch (err) {
+      setError(errorText(err));
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="animate-fade-up w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-900/5 transition-colors duration-300 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/40 sm:p-8">
       <div className="mb-6">
@@ -20,25 +48,16 @@ export default function SignUpForm() {
         </p>
       </div>
 
-      <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
-        <Field label="Full name" htmlFor="name">
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Username" htmlFor="username">
           <Input
-            id="name"
-            name="name"
+            id="username"
+            name="username"
             type="text"
-            autoComplete="name"
-            placeholder="Alex Morgan"
-            required
-          />
-        </Field>
-
-        <Field label="Email" htmlFor="email">
-          <Input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
+            autoComplete="username"
+            placeholder="alex"
+            minLength={2}
+            maxLength={80}
             required
           />
         </Field>
@@ -76,9 +95,15 @@ export default function SignUpForm() {
           />
         </div>
 
+        {error && (
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:border dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-300">
+            {error}
+          </p>
+        )}
+
         <div className="pt-2">
-          <Button type="submit" size="lg" fullWidth>
-            Create account
+          <Button type="submit" size="lg" fullWidth disabled={loading}>
+            {loading ? "Creating…" : "Create account"}
           </Button>
         </div>
       </form>

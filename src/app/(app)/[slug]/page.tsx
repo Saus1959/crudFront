@@ -7,10 +7,23 @@ import ProductForm from "@/components/productForm";
 import Modal from "@/components/ui/Modal";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { Button } from "@/components/ui/baseButton";
-import { API, errorText, finalPrice, imageUrl, money, onSale, stockInfo } from "@/lib/products";
+import { getUser } from "@/lib/auth";
+import {
+  API,
+  errorText,
+  finalPrice,
+  imageUrl,
+  money,
+  onSale,
+  stockInfo,
+} from "@/lib/products";
 import { IProducts } from "@/types/products";
 
-const date = (d: string) => new Date(d).toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
+const date = (d: string) =>
+  new Date(d).toLocaleDateString("en-GB", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
 
 function Details() {
   const router = useRouter();
@@ -22,8 +35,12 @@ function Details() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    axios.get(`${API}/api/products/slug/${slug}`)
-      .then((r) => { setProduct(r.data.product); setError(""); })
+    axios
+      .get(`${API}/api/products/slug/${slug}`)
+      .then((r) => {
+        setProduct(r.data.product);
+        setError("");
+      })
       .catch((e) => setError(errorText(e)));
   }, [slug]);
 
@@ -62,6 +79,7 @@ function Details() {
     );
 
   const s = stockInfo(product);
+  const mine = !product.createdBy || product.createdBy === getUser()?.id;
   const src = imageUrl(product.images[photo] ?? product.images[0]);
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
@@ -101,35 +119,49 @@ function Details() {
                   aria-pressed={i === photo}
                   className="size-16 shrink-0 overflow-hidden rounded-lg transition-all duration-200 hover:scale-105 aria-pressed:ring-2 aria-pressed:ring-blue-700 dark:aria-pressed:ring-blue-500"
                 >
-                  <img src={imageUrl(img)} alt="" className="h-full w-full object-cover" />
+                  <img
+                    src={imageUrl(img)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
                 </button>
               ))}
             </div>
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-4 break-words">
-          <p className="capitalize text-slate-500 dark:text-slate-400">{product.category}</p>
-          <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{product.title}</h1>
+          <p className="capitalize text-slate-500 dark:text-slate-400">
+            {product.category}
+          </p>
+          <h1 className="font-display text-3xl font-extrabold sm:text-4xl">
+            {product.title}
+          </h1>
           <p>
-            <span className="font-display text-3xl font-bold">{money(finalPrice(product))}</span>
+            <span className="font-display text-3xl font-bold">
+              {money(finalPrice(product))}
+            </span>
             {onSale(product) && (
-              <s className="ml-3 text-slate-500 dark:text-slate-400">{money(product.price)}</s>
+              <s className="ml-3 text-slate-500 dark:text-slate-400">
+                {money(product.price)}
+              </s>
             )}
           </p>
           <p className={`font-semibold ${s.text}`}>{s.label}</p>
           <p className="whitespace-pre-line leading-relaxed text-slate-600 dark:text-slate-300">
             {product.description}
           </p>
-          <div className="mt-auto flex gap-3 pt-4">
-            <Button onClick={() => setModal("edit")}>Edit product</Button>
-            <Button
-              variant="secondary"
-              className="!text-red-700 dark:!text-red-400"
-              onClick={() => setModal("delete")}
-            >
-              Delete
-            </Button>
-          </div>
+          {mine && (
+            <div className="mt-auto flex gap-3 pt-4">
+              <Button onClick={() => setModal("edit")}>Edit product</Button>
+              <Button
+                variant="secondary"
+                className="!text-red-700 dark:!text-red-400"
+                onClick={() => setModal("delete")}
+              >
+                Delete
+              </Button>
+            </div>
+          )}
           <p className="text-sm text-slate-500 dark:text-slate-400">
             Added {date(product.createdAt)}. Updated {date(product.updatedAt)}.
           </p>
@@ -154,7 +186,9 @@ function Details() {
             “{product.title}” will be removed permanently.
           </p>
           <div className="flex justify-end gap-3">
-            <Button variant="secondary" onClick={() => setModal(null)}>Keep it</Button>
+            <Button variant="secondary" onClick={() => setModal(null)}>
+              Keep it
+            </Button>
             <Button variant="danger" disabled={busy} onClick={remove}>
               {busy ? "Deleting…" : "Delete"}
             </Button>
@@ -167,7 +201,13 @@ function Details() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="p-6 text-slate-600 dark:text-slate-400">Loading product…</p>}>
+    <Suspense
+      fallback={
+        <p className="p-6 text-slate-600 dark:text-slate-400">
+          Loading product…
+        </p>
+      }
+    >
       <Details />
     </Suspense>
   );

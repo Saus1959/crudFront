@@ -1,5 +1,6 @@
 import axios from "axios";
 import { IProducts } from "@/types/products";
+import "@/lib/auth";
 
 export const API = "http://localhost:5050";
 export const CATEGORIES = ["accessories", "audio", "electronics", "furniture", "monitors", "peripherals", "storage"];
